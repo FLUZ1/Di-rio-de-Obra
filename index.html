@@ -57,7 +57,7 @@
         <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900 shrink-0">
             <h2 class="font-bold text-white flex items-center gap-2 tracking-wide text-sm">
                 <i data-lucide="building-2" class="text-blue-500 w-5 h-5"></i>
-                Diário de Obras
+                CONTROLTEC
             </h2>
         </div>
         
@@ -100,7 +100,7 @@
         </nav>
         
         <div class="p-4 border-t border-slate-800 text-xs text-slate-500 text-center shrink-0">
-            v4.0 - Módulo Ocorrências
+            v4.1 - Correção Firebase
         </div>
     </aside>
 
@@ -226,7 +226,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, onSnapshot, query, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js';
 
         // --- Config ---
@@ -234,10 +234,26 @@
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const manualConfig = { apiKey: "AIzaSyBiBiEqCLCmvPzgzpNbTmJjF6gEAh0w4YE", authDomain: "controltec-47b67.firebaseapp.com", projectId: "controltec-47b67", storageBucket: "controltec-47b67.firebasestorage.app", messagingSenderId: "398460970132", appId: "1:398460970132:web:79429375dbdcf8ec4d0081", measurementId: "G-4R6BW6KHV1" };
 
+        // Initialization Robustness: Tenta usar config injetada, senão usa manual
+        let configToUse = manualConfig;
         try {
-            let configToUse = (typeof __firebase_config !== 'undefined') ? JSON.parse(__firebase_config) : manualConfig;
-            app = initializeApp(configToUse); auth = getAuth(app); db = getFirestore(app); storage = getStorage(app);
-        } catch (error) { console.error(error); }
+            if (typeof __firebase_config !== 'undefined') {
+                configToUse = JSON.parse(__firebase_config);
+            }
+        } catch (e) { 
+            console.warn("Erro ao ler config do ambiente, usando manual.", e); 
+        }
+
+        try {
+            app = initializeApp(configToUse); 
+            auth = getAuth(app); 
+            db = getFirestore(app); 
+            storage = getStorage(app);
+            console.log("Firebase inicializado com:", configToUse.projectId);
+        } catch (error) { 
+            console.error("Erro crítico Firebase:", error);
+            document.getElementById('global-loader').innerHTML = `<div class="text-red-500 text-sm text-center p-4">Erro de conexão com o banco de dados.<br>${error.message}</div>`;
+        }
 
         // --- State ---
         const state = {
@@ -395,8 +411,6 @@
                 return;
             }
             
-            // ... (Existing Daily Log HTML Generation - simplified for brevity as it was in previous versions) ...
-            // Reuse the exact logic from previous response for Daily Logs form generation
             const isDisabled = state.formData.isLocked;
             const disabledAttr = isDisabled ? 'disabled' : '';
             container.innerHTML = `
@@ -552,19 +566,20 @@
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'daily_logs', state.selectedDate), { ...state.formData, date: state.selectedDate, isLocked: true, updatedAt: serverTimestamp() }, { merge: true });
                     state.formData.isLocked=true; state.unsavedChanges=false; refreshUI(); alert('Salvo!');
-                } catch(e) { console.error(e); alert('Erro ao salvar'); }
+                } catch(e) { console.error(e); alert('Erro ao salvar: ' + e.message); }
             },
             handleDeleteDay: async () => { if(confirm('Excluir tudo deste dia?')) { await deleteDoc(doc(db,'artifacts',appId,'users',state.user.uid,'daily_logs',state.selectedDate)); state.selectedDate=''; refreshUI(); } },
             handleFileSelect: async (e, id) => {
                 const file = e.target.files[0]; if(!file) return;
                 try {
                     const comp = await compressImage(file);
-                    const refS = ref(storage, `artifacts/${appId}/users/${state.user.uid}/images/${state.selectedDate}/${id}/${Date.now()}`);
+                    const safeName = comp.name || file.name || `img_${Date.now()}.jpg`;
+                    const refS = ref(storage, `artifacts/${appId}/users/${state.user.uid}/images/${state.selectedDate}/${id}/${Date.now()}_${safeName}`);
                     await uploadBytes(refS, comp);
                     const url = await getDownloadURL(refS);
                     state.formData.activitiesList.find(a=>a.id===id).photos.push(url);
                     state.unsavedChanges=true; renderMainContent();
-                } catch(err) { console.error(err); alert('Erro upload'); }
+                } catch(err) { console.error(err); alert('Erro upload: ' + err.message); }
             },
             handleRemovePhoto: (id, idx) => { if(confirm('Apagar foto?')) { state.formData.activitiesList.find(a=>a.id===id).photos.splice(idx,1); state.unsavedChanges=true; renderMainContent(); } },
 
@@ -603,12 +618,13 @@
                 const file = e.target.files[0]; if(!file) return;
                 try {
                     const comp = await compressImage(file);
-                    const refS = ref(storage, `artifacts/${appId}/users/${state.user.uid}/occurrences/${Date.now()}`);
+                    const safeName = comp.name || file.name || `occ_${Date.now()}.jpg`;
+                    const refS = ref(storage, `artifacts/${appId}/users/${state.user.uid}/occurrences/${Date.now()}_${safeName}`);
                     await uploadBytes(refS, comp);
                     const url = await getDownloadURL(refS);
                     state.occForm.photos.push(url);
                     window.app.renderOccPhotos();
-                } catch(err) { console.error(err); alert('Erro upload'); }
+                } catch(err) { console.error(err); alert('Erro upload: ' + err.message); }
             },
             removeOccPhoto: (i) => { if(confirm('Remover?')) { state.occForm.photos.splice(i, 1); window.app.renderOccPhotos(); } },
             saveOccurrence: async () => {
@@ -628,10 +644,8 @@
                     }
                     window.app.closeOccurrenceModal();
                 } catch(e) { 
-                    // Fallback para setDoc com ID gerado se addDoc falhar por import (addDoc precisa ser importado)
-                    const newId = generateId();
-                    await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'occurrences', state.occForm.id || newId), data, { merge: true });
-                    window.app.closeOccurrenceModal();
+                    console.error("Erro ao salvar ocorrência:", e);
+                    alert("Erro ao salvar: " + e.message);
                 }
             },
             deleteOccurrence: async (id) => { if(confirm('Excluir esta ocorrência?')) await deleteDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'occurrences', id)); },
