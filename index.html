@@ -48,6 +48,7 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .submenu-enter { max-height: 500px; opacity: 1; transition: all 0.3s ease-in-out; }
         .submenu-exit { max-height: 0; opacity: 0; overflow: hidden; transition: all 0.3s ease-in-out; }
+        .menu.collapsed { overflow: hidden; height: 0; transition: height 0.3s; }
     </style>
 </head>
 <body class="bg-slate-100 h-screen overflow-hidden flex text-slate-800">
@@ -59,10 +60,13 @@
                 <i data-lucide="building-2" class="text-blue-500 w-5 h-5"></i>
                 CONTROLTEC
             </h2>
+            <button class="menu-toggle text-slate-400 hover:text-white lg:hidden">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+            </button>
         </div>
         
         <!-- Navigation -->
-        <nav class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+        <nav class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1 menu" id="menu">
             
             <!-- Item: Diários (Parent) -->
             <div>
@@ -648,6 +652,11 @@
             if (e.key === 'Escape') window.app.closeGallery();
             if (e.key === 'ArrowRight') window.app.nextPhoto();
             if (e.key === 'ArrowLeft') window.app.prevPhoto();
+        });
+
+        // Menu toggle functionality
+        document.querySelector('.menu-toggle')?.addEventListener('click', () => {
+            document.querySelector('.menu')?.classList.toggle('collapsed');
         });
 
         init();
