@@ -1,50 +1,43 @@
-# Examples 1:
-(empty — output nothing)
+```
+# Dependencies
+node_modules/
 
-# Example 2 (Project with artifacts):
-# Compiled and build artifacts
-*.pyc
-__pycache__/
-*.o
-*.obj
+# Build outputs
 dist/
 build/
-target/
+coverage/
 
-# Dependencies
-.venv/
-venv/
-node_modules/
-.pip/
-.mypy_cache/
-.pytest_cache/
-.gradle/
-
-# Logs and temp files
-*.log
-*.tmp
-*.swp
-*.swo
-
-# Environment
+# Environment variables
 .env
 .env.local
-*.env.*
+.env.*
 
-# Editors
+# IDE files
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# System files
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Logs
+*.log
+
+# OS generated files
 .DS_Store
 Thumbs.db
 
-# Coverage
-coverage/
+# Temporary files
+*.tmp
+
+# Coverage reports
 htmlcov/
 .coverage
 
-# Original rules preserved
-*.log
+# Package manager
+package-lock.json
+```
