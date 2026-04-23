@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Estilos globais para o sistema RDO */
+body {
+  background-color: #f9fafb;
+  color: #111827;
+}
+
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+  border: none;
+  min-height: 100svh;
+  display: block;
+}
